@@ -58,7 +58,8 @@ PACKAGES = {
 app = Flask(__name__)
 bot_app = Application.builder().token(TOKEN).build()
 loop = asyncio.new_event_loop()
-bot_ready = threading.Event()
+loop_ready = threading.Event()
+bot_initialized = False
 
 
 def get_base_url():
@@ -67,30 +68,42 @@ def get_base_url():
 
 def _run_bg():
     asyncio.set_event_loop(loop)
+    loop_ready.set()
 
     async def _init():
+        global bot_initialized
         try:
             await bot_app.initialize()
             await bot_app.start()
+            bot_initialized = True
             u = get_base_url()
-            try:
-                await bot_app.bot.set_webhook(f"{u}/{TOKEN}")
-            except Exception as e:
-                print(f"Hook err: {e}")
+            await bot_app.bot.set_webhook(f"{u}/{TOKEN}")
+            print(f"Webhook set to: {u}/{TOKEN}")
         except Exception as e:
-            print(f"Init err: {e}")
-        finally:
-            bot_ready.set()
+            print(f"Init/Hook err: {e}")
 
-    loop.run_until_complete(_init())
+    asyncio.run_coroutine_threadsafe(_init(), loop)
     loop.run_forever()
 
 
 threading.Thread(target=_run_bg, daemon=True).start()
 
 
-def run_async(coro):
-    return asyncio.run_coroutine_threadsafe(coro, loop) if bot_ready.wait(timeout=15) else None
+async def _process_update_safe(raw_update):
+    global bot_initialized
+    if not bot_initialized:
+        await bot_app.initialize()
+        await bot_app.start()
+        bot_initialized = True
+    upd = Update.de_json(raw_update, bot_app.bot)
+    await bot_app.process_update(upd)
+
+
+def run_async(coro, timeout=20):
+    if not loop_ready.wait(timeout=10):
+        raise RuntimeError("Event loop not ready")
+    fut = asyncio.run_coroutine_threadsafe(coro, loop)
+    return fut.result(timeout=timeout)
 
 
 async def try_del(bot, cid, mid):
@@ -350,10 +363,13 @@ def home():
 
 @app.route("/refresh")
 def refresh_hook():
-    if bot_ready.is_set():
+    try:
         u = get_base_url()
-        asyncio.run_coroutine_threadsafe(bot_app.bot.set_webhook(f"{u}/{TOKEN}"), loop)
-    return "Webhook Refreshed", 200
+        run_async(bot_app.bot.set_webhook(f"{u}/{TOKEN}"), timeout=15)
+        return "Webhook Refreshed", 200
+    except Exception as e:
+        print(f"Refresh err: {e}")
+        return f"Refresh err: {e}", 500
 
 
 @app.route(f"/{TOKEN}", methods=["POST"])
@@ -361,9 +377,7 @@ def webhook():
     try:
         p = request.get_json(force=True, silent=True)
         if p:
-            fut = run_async(bot_app.process_update(Update.de_json(p, bot_app.bot)))
-            if fut:
-                fut.result(timeout=15)
+            run_async(_process_update_safe(p), timeout=20)
     except Exception as e:
         print(f"Update err: {e}")
     return "OK", 200
@@ -371,4 +385,4 @@ def webhook():
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 10000)))
-                                            
+        
