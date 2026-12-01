@@ -29,7 +29,7 @@ DEFAULT_PHOTO = "AgACAgUAAxkBAAIKmWr-ocEknsMPFV0Ua2SDhjUpjx8SAAKzEmsbhy35V-O7-QS
 PACKAGE_PHOTO = "VIP New.jpg"
 SCREENSHOT_VALIDITY_SECONDS = 24 * 60 * 60
 USED_SCREENSHOTS = {}
-
+DYNAMIC_STORAGE = {"welcome_photo": DEFAULT_PHOTO}
 PERMANENT_VIDEOS = {
     1: "BAACAgUAAxkBAAIF1mr9OhyTVF2iSYJ4zZYxjH5AqKdYAAK1IQAC08jpV-yeriahxLGXPQQ",
     2: "BAACAgUAAxkBAAIF2Gr9Oj41G_dAdis5uciBnfjUWRWRAAK3IQAC08jpVyGIegbxq4mgPQQ",
@@ -42,8 +42,6 @@ PERMANENT_VIDEOS = {
     9: "BAACAgUAAxkBAAIGMWr9SnaiUrhdJaPsyZciIbsiLzdiAAL5IQAC08jpVyy-uKqA2eLmPQQ",
     10: "BAACAgUAAxkBAAIKV2r-m91Iw9Nsgl2fAAHdeSDg_YlC6gACzSEAAoct-VfaqbAts5Yu-T0E",
 }
-
-DYNAMIC_STORAGE = {"welcome_photo": DEFAULT_PHOTO}
 
 PACKAGES = {
     "file_1": {"name": "⭐ 01 All mix content VIP Access", "price": 249, "price_badge": "4̶9̶9̶ ➡️ 💎 ₹249", "btn_emoji": "👑", "link": "https://t.me/+s4Zzmwni59diNjU1", "photo": PACKAGE_PHOTO},
@@ -102,8 +100,7 @@ def is_expired_or_old_screenshot(message):
     if getattr(message, "forward_date", None) or getattr(message, "forward_origin", None):
         return True
     if getattr(message, "date", None):
-        age_seconds = time.time() - message.date.timestamp()
-        if age_seconds > SCREENSHOT_VALIDITY_SECONDS:
+        if (time.time() - message.date.timestamp()) > SCREENSHOT_VALIDITY_SECONDS:
             return True
     return False
 
@@ -145,9 +142,7 @@ async def clear_previous_view(context, chat_id, query_message=None):
             await query_message.delete()
         except Exception:
             pass
-
-
-def generate_upi_qr(amount, order_id):
+    def generate_upi_qr(amount, order_id):
     encoded_name = urllib.parse.quote(BUSINESS_NAME)
     encoded_note = urllib.parse.quote(f"Order_{order_id}")
     upi_uri = f"upi://pay?pa={UPI_ID}&pn={encoded_name}&am={amount}&cu=INR&tn={encoded_note}"
@@ -169,22 +164,14 @@ def get_main_menu_keyboard():
     keyboard.append([InlineKeyboardButton("🅵🆁🅴🅴   __   🅳🅴🅼🅾", callback_data="demo_1")])
     keyboard.append([InlineKeyboardButton("💬 Help & Support", url=SUPPORT_LINK)])
     return InlineKeyboardMarkup(keyboard)
+
+
 async def send_menu_photo(context, chat_id, photo, caption, reply_markup):
     try:
-        return await context.bot.send_photo(
-            chat_id=chat_id,
-            photo=photo,
-            caption=caption,
-            reply_markup=reply_markup,
-        )
+        return await context.bot.send_photo(chat_id=chat_id, photo=photo, caption=caption, reply_markup=reply_markup)
     except Exception as e:
-        logger.warning("Photo send failed (%s), falling back to DEFAULT_PHOTO", e)
-        return await context.bot.send_photo(
-            chat_id=chat_id,
-            photo=DEFAULT_PHOTO,
-            caption=caption,
-            reply_markup=reply_markup,
-        )
+        logger.warning("Photo send failed (%s), using DEFAULT_PHOTO", e)
+        return await context.bot.send_photo(chat_id=chat_id, photo=DEFAULT_PHOTO, caption=caption, reply_markup=reply_markup)
 
 
 async def start(update: Update, context):
@@ -204,9 +191,7 @@ async def start(update: Update, context):
         await clear_previous_view(context, chat_id)
         sent = await send_menu_photo(context, chat_id, photo, caption, get_main_menu_keyboard())
         remember_bot_message(context, sent.message_id)
-
-
-async def process_photo_setting(update: Update, context):
+        async def process_photo_setting(update: Update, context):
     if update.effective_user.id != ADMIN_USER_ID:
         await update.message.reply_text("⛔ Sirf admin hi photo update kar sakta hai.")
         return
@@ -253,12 +238,7 @@ async def button_handler(update: Update, context):
             if action == "approve":
                 await context.bot.send_message(
                     chat_id=target_user_id,
-                    text=(
-                        f"✅ Payment Approved!\n\n"
-                        f"📦 Package: {pkg['name']}\n"
-                        f"💸 Offer Price: {price_str}\n"
-                        f"✨ Niche diye gaye button se apna VIP Access link kholen:"
-                    ),
+                    text=f"✅ Payment Approved!\n\n📦 Package: {pkg['name']}\n💸 Offer Price: {price_str}\n✨ Niche diye gaye button se apna VIP Access link kholen:",
                     reply_markup=InlineKeyboardMarkup([
                         [InlineKeyboardButton("🔗 🔓 Access VIP Content Link 🚀", url=pkg["link"])],
                         [InlineKeyboardButton("🔙 🏠 Back to Main Menu", callback_data="main_menu")]
@@ -271,12 +251,7 @@ async def button_handler(update: Update, context):
             else:
                 await context.bot.send_message(
                     chat_id=target_user_id,
-                    text=(
-                        f"❌ Payment Rejected!\n\n"
-                        f"📦 Package: {pkg['name']}\n"
-                        f"💸 Offer Price: {price_str}\n"
-                        f"⚠️ Aapka payment screenshot valid nahi tha. Aap dobara package select karke QR generate kar sakte hain."
-                    ),
+                    text=f"❌ Payment Rejected!\n\n📦 Package: {pkg['name']}\n💸 Offer Price: {price_str}\n⚠️ Aapka payment screenshot valid nahi tha. Aap dobara package select karke QR generate kar sakte hain.",
                     reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("🔙 🏠 Back to Main Menu", callback_data="main_menu")]]),
                 )
                 try:
@@ -317,13 +292,7 @@ async def button_handler(update: Update, context):
         pkg = PACKAGES[data]
         context.user_data["selected_pkg"] = data
         price_str = format_price(pkg)
-        text = (
-            f"🔥💎 SELECTED VIP PACKAGE 💎🔥\n"
-            f"▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬\n"
-            f"📦 Package: {pkg['name']}\n"
-            f"💸 Offer Price: {price_str}\n\n"
-            f"✨ Payment karne ke liye niche diye gaye button par click karein: 👇"
-        )
+        text = f"🔥💎 SELECTED VIP PACKAGE 💎🔥\n▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬\n📦 Package: {pkg['name']}\n💸 Offer Price: {price_str}\n\n✨ Payment karne ke liye niche diye gaye button par click karein: 👇"
         keyboard = InlineKeyboardMarkup([
             [InlineKeyboardButton(f"💳 ⚡ Pay Now • {price_str} 🔥", callback_data=f"pay_{data}")],
             [InlineKeyboardButton("🔙 🏠 Back to Main Menu", callback_data="main_menu")]
@@ -348,14 +317,7 @@ async def button_handler(update: Update, context):
         price_str = format_price(pkg)
         try:
             qr_file_path = generate_upi_qr(pkg["price"], user_id)
-            caption = (
-                f"🚨📱 SCAN & PAY INSTRUCTIONS 📱🚨\n"
-                f"▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬\n"
-                f"📦 Package: {pkg['name']}\n"
-                f"💸 Amount to Pay: {price_str}\n\n"
-                f"1️⃣ Is QR Code ko scan karke ₹{pkg['price']} pay karein ({UPI_ID}).\n"
-                f"2️⃣ Payment karne ke baad is chat mein Payment ka Screenshot bhejien. Approve hone ke baad link milega."
-            )
+            caption = f"🚨📱 SCAN & PAY INSTRUCTIONS 📱🚨\n▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬\n📦 Package: {pkg['name']}\n💸 Amount to Pay: {price_str}\n\n1️⃣ Is QR Code ko scan karke ₹{pkg['price']} pay karein ({UPI_ID}).\n2️⃣ Payment karne ke baad is chat mein Payment ka Screenshot bhejien. Approve hone ke baad link milega."
             keyboard = InlineKeyboardMarkup([[InlineKeyboardButton("🔙 🏠 Back to Main Menu", callback_data="main_menu")]])
             await clear_previous_view(context, chat_id, query.message)
             with open(qr_file_path, "rb") as photo:
@@ -367,8 +329,8 @@ async def button_handler(update: Update, context):
                     os.remove(qr_file_path)
                 except Exception:
                     pass
-        async def handle_media(update: Update, context):
-    if not update.message.photo:
+    async def handle_media(update: Update, context):
+    if not update.message or not update.message.photo:
         return
     if "setphoto" in (update.message.caption or "").lower():
         await process_photo_setting(update, context)
@@ -416,12 +378,7 @@ async def button_handler(update: Update, context):
         await context.bot.send_photo(
             chat_id=ADMIN_USER_ID,
             photo=photo_obj.file_id,
-            caption=(
-                f"📥 Payment Screenshot Verification\n\n"
-                f"👤 User: {user.full_name} ({user.id})\n"
-                f"📦 Package: {pkg['name']}\n"
-                f"💸 Offer Price: {price_str}"
-            ),
+            caption=f"📥 Payment Screenshot Verification\n\n👤 User: {user.full_name} ({user.id})\n📦 Package: {pkg['name']}\n💸 Offer Price: {price_str}",
             reply_markup=admin_kb,
         )
     except Exception as e:
@@ -453,4 +410,4 @@ def webhook():
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 10000)))
-                
+            
