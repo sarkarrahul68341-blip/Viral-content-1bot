@@ -1,4 +1,4 @@
-import os, re, json, time, asyncio, threading, urllib.parse, qrcode
+import os, re, json, time, asyncio, urllib.parse, qrcode
 from flask import Flask, request
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.error import BadRequest
@@ -34,7 +34,7 @@ def w_json(p, d):
         with open(p, "w", encoding="utf-8") as f:
             json.dump(d, f, ensure_ascii=False, indent=2)
     except Exception as e:
-        print(f"Write err: {e}")
+        print(f"Write err: {e!r}")
 
 
 cfg = r_json(CONFIG_FILE)
@@ -56,54 +56,33 @@ PACKAGES = {
 }
 
 app = Flask(__name__)
-bot_app = Application.builder().token(TOKEN).build()
-loop = asyncio.new_event_loop()
-loop_ready = threading.Event()
-bot_initialized = False
 
 
 def get_base_url():
     return (os.getenv("RENDER_EXTERNAL_URL") or DEFAULT_RENDER_URL).rstrip("/")
 
 
-def _run_bg():
-    asyncio.set_event_loop(loop)
-    loop_ready.set()
-
-    async def _init():
-        global bot_initialized
-        try:
-            await bot_app.initialize()
-            await bot_app.start()
-            bot_initialized = True
-            u = get_base_url()
-            await bot_app.bot.set_webhook(f"{u}/{TOKEN}")
-            print(f"Webhook set to: {u}/{TOKEN}")
-        except Exception as e:
-            print(f"Init/Hook err: {e}")
-
-    asyncio.run_coroutine_threadsafe(_init(), loop)
-    loop.run_forever()
+def build_bot_app():
+    b_app = Application.builder().token(TOKEN).build()
+    for c, h in [("start", start), ("setwelcome", setwelcome_cmd), ("setdemo", setdemo_cmd), ("deldemo", deldemo_cmd), ("demos", demos_status)]:
+        b_app.add_handler(CommandHandler(c, h))
+    b_app.add_handler(CallbackQueryHandler(on_callback))
+    b_app.add_handler(MessageHandler(filters.VIDEO, on_video))
+    b_app.add_handler(MessageHandler(filters.PHOTO, on_photo))
+    return b_app
 
 
-threading.Thread(target=_run_bg, daemon=True).start()
+async def _run_with_app(coro_fn):
+    b_app = build_bot_app()
+    await b_app.initialize()
+    try:
+        return await coro_fn(b_app)
+    finally:
+        await b_app.shutdown()
 
 
-async def _process_update_safe(raw_update):
-    global bot_initialized
-    if not bot_initialized:
-        await bot_app.initialize()
-        await bot_app.start()
-        bot_initialized = True
-    upd = Update.de_json(raw_update, bot_app.bot)
-    await bot_app.process_update(upd)
-
-
-def run_async(coro, timeout=20):
-    if not loop_ready.wait(timeout=10):
-        raise RuntimeError("Event loop not ready")
-    fut = asyncio.run_coroutine_threadsafe(coro, loop)
-    return fut.result(timeout=timeout)
+def run_coro(coro_fn):
+    return asyncio.run(_run_with_app(coro_fn))
 
 
 async def try_del(bot, cid, mid):
@@ -140,7 +119,7 @@ async def send_photo_safe(bot, cid, photo, cap, kb):
                     return await bot.send_photo(cid, fp, caption=cap, reply_markup=kb)
             return await bot.send_photo(cid, photo, caption=cap, reply_markup=kb)
         except Exception as e:
-            print(f"Photo err: {e}")
+            print(f"Photo err: {e!r}")
             return None
 
 
@@ -154,7 +133,7 @@ async def send_safe(ctx, cid, photo, cap, kb, video=None, dur=None, inc=None):
             try:
                 sent = await ctx.bot.send_video(cid, video, caption=cap, reply_markup=kb, width=W, height=H, duration=dur, supports_streaming=True)
             except Exception as e:
-                print(f"Video err: {e}")
+                print(f"Video err: {e!r}")
     if not sent and photo:
         sent = await send_photo_safe(ctx.bot, cid, photo, cap, kb)
     if not sent:
@@ -349,13 +328,6 @@ async def on_callback(upd: Update, ctx):
                 os.remove(qr_path)
 
 
-for c, h in [("start", start), ("setwelcome", setwelcome_cmd), ("setdemo", setdemo_cmd), ("deldemo", deldemo_cmd), ("demos", demos_status)]:
-    bot_app.add_handler(CommandHandler(c, h))
-bot_app.add_handler(CallbackQueryHandler(on_callback))
-bot_app.add_handler(MessageHandler(filters.VIDEO, on_video))
-bot_app.add_handler(MessageHandler(filters.PHOTO, on_photo))
-
-
 @app.route("/")
 def home():
     return "OK", 200
@@ -365,11 +337,16 @@ def home():
 def refresh_hook():
     try:
         u = get_base_url()
-        run_async(bot_app.bot.set_webhook(f"{u}/{TOKEN}"), timeout=15)
-        return "Webhook Refreshed", 200
+        hook_url = f"{u}/{TOKEN}"
+
+        async def _set(b_app):
+            await b_app.bot.set_webhook(hook_url)
+
+        run_coro(_set)
+        return f"Webhook Refreshed: {hook_url}", 200
     except Exception as e:
-        print(f"Refresh err: {e}")
-        return f"Refresh err: {e}", 500
+        print(f"Refresh err: {e!r}")
+        return f"Refresh err: {e!r}", 500
 
 
 @app.route(f"/{TOKEN}", methods=["POST"])
@@ -377,12 +354,16 @@ def webhook():
     try:
         p = request.get_json(force=True, silent=True)
         if p:
-            run_async(_process_update_safe(p), timeout=20)
+
+            async def _proc(b_app):
+                upd = Update.de_json(p, b_app.bot)
+                await b_app.process_update(upd)
+
+            run_coro(_proc)
     except Exception as e:
-        print(f"Update err: {e}")
+        print(f"Update err: {e!r}")
     return "OK", 200
 
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 10000)))
-        
