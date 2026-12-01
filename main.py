@@ -15,6 +15,7 @@ DEFAULT_WELCOME_PHOTO = os.getenv("DEFAULT_PHOTO", "").strip()
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DEMOS_FILE = os.path.join(BASE_DIR, "demos_store.json")
 CONFIG_FILE = os.path.join(BASE_DIR, "bot_config.json")
+DEFAULT_RENDER_URL = "https://viral-content-1bot-3.onrender.com"
 W, H, USED_SS = 1280, 720, {}
 
 
@@ -60,6 +61,10 @@ loop = asyncio.new_event_loop()
 bot_ready = threading.Event()
 
 
+def get_base_url():
+    return (os.getenv("RENDER_EXTERNAL_URL") or DEFAULT_RENDER_URL).rstrip("/")
+
+
 def _run_bg():
     asyncio.set_event_loop(loop)
 
@@ -67,7 +72,7 @@ def _run_bg():
         try:
             await bot_app.initialize()
             await bot_app.start()
-            u = (os.getenv("RENDER_EXTERNAL_URL") or "https://viral-content-1bot-1.onrender.com").rstrip("/")
+            u = get_base_url()
             try:
                 await bot_app.bot.set_webhook(f"{u}/{TOKEN}")
             except Exception as e:
@@ -102,6 +107,30 @@ async def clear_prev(ctx, cid, inc=None):
         await try_del(ctx.bot, cid, inc.message_id)
 
 
+async def send_text_safe(bot, cid, text, reply_markup=None):
+    try:
+        return await bot.send_message(cid, text, reply_markup=reply_markup, parse_mode="Markdown")
+    except BadRequest:
+        return await bot.send_message(cid, text, reply_markup=reply_markup)
+
+
+async def send_photo_safe(bot, cid, photo, cap, kb):
+    try:
+        if os.path.exists(photo):
+            with open(photo, "rb") as fp:
+                return await bot.send_photo(cid, fp, caption=cap, reply_markup=kb, parse_mode="Markdown")
+        return await bot.send_photo(cid, photo, caption=cap, reply_markup=kb, parse_mode="Markdown")
+    except BadRequest:
+        try:
+            if os.path.exists(photo):
+                with open(photo, "rb") as fp:
+                    return await bot.send_photo(cid, fp, caption=cap, reply_markup=kb)
+            return await bot.send_photo(cid, photo, caption=cap, reply_markup=kb)
+        except Exception as e:
+            print(f"Photo err: {e}")
+            return None
+
+
 async def send_safe(ctx, cid, photo, cap, kb, video=None, dur=None, inc=None):
     await clear_prev(ctx, cid, inc)
     sent = None
@@ -109,18 +138,14 @@ async def send_safe(ctx, cid, photo, cap, kb, video=None, dur=None, inc=None):
         try:
             sent = await ctx.bot.send_video(cid, video, caption=cap, reply_markup=kb, parse_mode="Markdown", width=W, height=H, duration=dur, supports_streaming=True)
         except BadRequest:
-            pass
+            try:
+                sent = await ctx.bot.send_video(cid, video, caption=cap, reply_markup=kb, width=W, height=H, duration=dur, supports_streaming=True)
+            except Exception as e:
+                print(f"Video err: {e}")
     if not sent and photo:
-        try:
-            if os.path.exists(photo):
-                with open(photo, "rb") as fp:
-                    sent = await ctx.bot.send_photo(cid, fp, caption=cap, reply_markup=kb, parse_mode="Markdown")
-            else:
-                sent = await ctx.bot.send_photo(cid, photo, caption=cap, reply_markup=kb, parse_mode="Markdown")
-        except BadRequest:
-            pass
+        sent = await send_photo_safe(ctx.bot, cid, photo, cap, kb)
     if not sent:
-        sent = await ctx.bot.send_message(cid, cap, reply_markup=kb, parse_mode="Markdown")
+        sent = await send_text_safe(ctx.bot, cid, cap, kb)
     if sent:
         ctx.chat_data["last_bot_id"] = sent.message_id
     return sent
@@ -259,7 +284,7 @@ async def on_photo(upd: Update, ctx):
     pkg, user = PACKAGES[pkg_key], upd.effective_user
     await send_safe(ctx, cid, "", f"⏳ **Screenshot Received!**\n📦 {pkg['name']}\n💰 {pkg['badge']}\n\n✅ Approve hote hi **VIP Link** yahin aayega. 🚀", None, inc=msg)
     kb = InlineKeyboardMarkup([[InlineKeyboardButton("✅ Approve", callback_data=f"approve_{user.id}_{pkg_key}"), InlineKeyboardButton("❌ Reject", callback_data=f"reject_{user.id}_{pkg_key}")]])
-    await ctx.bot.send_photo(ADMIN_ID, msg.photo[-1].file_id, caption=f"📥 **Proof**\n👤 {user.full_name} (`{user.id}`)\n📦 {pkg['name']} • **{pkg['badge']}**", reply_markup=kb, parse_mode="Markdown")
+    await send_photo_safe(ctx.bot, ADMIN_ID, msg.photo[-1].file_id, f"📥 **Proof**\n👤 {user.full_name} (`{user.id}`)\n📦 {pkg['name']} • **{pkg['badge']}**", kb)
 
 
 async def on_callback(upd: Update, ctx):
@@ -276,9 +301,9 @@ async def on_callback(upd: Update, ctx):
         act, tid, key = data.split("_", 2)
         pkg = PACKAGES.get(key, PACKAGES["file_1"])
         if act == "approve":
-            await ctx.bot.send_message(int(tid), f"✅ **Payment Approved!** 🎉\n📦 {pkg['name']}\n💰 {pkg['badge']}", reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("🔓 Access VIP Link 🚀", url=pkg["link"])]]), parse_mode="Markdown")
+            await send_text_safe(ctx.bot, int(tid), f"✅ **Payment Approved!** 🎉\n📦 {pkg['name']}\n💰 {pkg['badge']}", InlineKeyboardMarkup([[InlineKeyboardButton("🔓 Access VIP Link 🚀", url=pkg["link"])]]))
         else:
-            await ctx.bot.send_message(int(tid), f"❌ **Payment Rejected**\n📦 {pkg['name']}\n\n📸 Sahi screenshot bhejein ya support karein. 💬", reply_markup=reject_kb(), parse_mode="Markdown")
+            await send_text_safe(ctx.bot, int(tid), f"❌ **Payment Rejected**\n📦 {pkg['name']}\n\n📸 Sahi screenshot bhejein ya support karein. 💬", reject_kb())
     elif data.startswith("demo_"):
         idx = max(1, min(10, int(data.replace("demo_", "") or 1)))
         row = ([InlineKeyboardButton("⬅️ Prev Clip", callback_data=f"demo_{idx - 1}")] if idx > 1 else []) + ([InlineKeyboardButton("Next Clip ➡️", callback_data=f"demo_{idx + 1}")] if idx < 10 else [])
@@ -303,8 +328,7 @@ async def on_callback(upd: Update, ctx):
             await clear_prev(ctx, cid)
             cap = f"📱 **SCAN & PAY**\n💎 {pkg['name']} {pkg['emoji']}\n💰 {pkg['badge']}\n\n1️⃣ 📷 QR scan karke **₹{pkg['price']}** pay karein (`{UPI_ID}`).\n2️⃣ 📸 Payment ke baad **yahin** screenshot bhejein.\n3️⃣ 🚀 Approve hote hi **VIP Link** yahin mil jaayega."
             kb = InlineKeyboardMarkup([[InlineKeyboardButton("📸 Send Screenshot Here", callback_data="ss_guide")], [InlineKeyboardButton("🏠 Back to Main Menu", callback_data="main_menu")]])
-            with open(qr_path, "rb") as f:
-                sent = await ctx.bot.send_photo(cid, f, caption=cap, reply_markup=kb, parse_mode="Markdown")
+            sent = await send_photo_safe(ctx.bot, cid, qr_path, cap, kb)
             if sent:
                 ctx.chat_data["last_bot_id"] = sent.message_id
         finally:
@@ -327,7 +351,7 @@ def home():
 @app.route("/refresh")
 def refresh_hook():
     if bot_ready.is_set():
-        u = (os.getenv("RENDER_EXTERNAL_URL") or "https://viral-content-1bot-1.onrender.com").rstrip("/")
+        u = get_base_url()
         asyncio.run_coroutine_threadsafe(bot_app.bot.set_webhook(f"{u}/{TOKEN}"), loop)
     return "Webhook Refreshed", 200
 
@@ -347,3 +371,4 @@ def webhook():
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 10000)))
+                                            
