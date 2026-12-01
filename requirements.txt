@@ -2,3 +2,4 @@ python-telegram-bot
 qrcode
 Pillow
 flask
+gunicorn
