@@ -169,7 +169,7 @@ def get_main_menu_keyboard():
     keyboard.append([InlineKeyboardButton("🅵🆁🅴🅴   __   🅳🅴🅼🅾", callback_data="demo_1")])
     keyboard.append([InlineKeyboardButton("💬 Help & Support", url=SUPPORT_LINK)])
     return InlineKeyboardMarkup(keyboard)
-    async def send_menu_photo(context, chat_id, photo, caption, reply_markup):
+                async def send_menu_photo(context, chat_id, photo, caption, reply_markup):
     try:
         return await context.bot.send_photo(
             chat_id=chat_id,
@@ -367,7 +367,7 @@ async def button_handler(update: Update, context):
                     os.remove(qr_file_path)
                 except Exception:
                     pass
-    async def handle_media(update: Update, context):
+        async def handle_media(update: Update, context):
     if not update.message.photo:
         return
     if "setphoto" in (update.message.caption or "").lower():
@@ -453,4 +453,4 @@ def webhook():
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 10000)))
-    
+                                
