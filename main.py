@@ -17,7 +17,6 @@ VIP_COLLECTION_URL = "https://sarkarrahul68341-blip.github.io/youtuber-membershi
 VIP_COLLECTION_BUTTON_TEXT = "🎬 YouTuber membership VIP collection"
 
 DEFAULT_PHOTO = "AgACAgUAAxkBAAIKmWr-ocEknsMPFV0Ua2SDhjUpjx8SAAKzEmsbhy35V-O7-QS5ebgsAQADAgADeAADPQQ"
-PACKAGE_PHOTO = "VIP New.jpg"
 DYNAMIC_STORAGE = {"welcome_photo": DEFAULT_PHOTO}
 
 PERMANENT_VIDEOS = {
@@ -34,14 +33,15 @@ PERMANENT_VIDEOS = {
 }
 
 PACKAGES = {
-    "file_1": {"name": "⭐ 01 All mix content VIP Access", "badge": "4̶9̶9̶ ➡️ 💎 ₹249", "emoji": "👑", "link": "https://t.me/+s4Zzmwni59diNjU1"},
-    "file_2": {"name": "🔑 02 Rap & Big File VD", "badge": "1̶9̶9̶ ➡️ ⚡ ₹89", "emoji": "🎬", "link": "https://t.me/+_AILkUGhVnVkMzBl"},
-    "file_3": {"name": "🔑 03 Mom and Son Real Sex", "badge": "9̶9̶ ➡️ 🔥 ₹45", "emoji": "💋", "link": "https://t.me/+qjTxEmHC-z4wMzE1"},
-    "file_4": {"name": "🔞 04 Insta viral reels and sex", "badge": "9̶9̶ ➡️ ✨ ₹40", "emoji": "📱", "link": "https://t.me/+LmzeU14SK_I0MGY9"},
-    "file_5": {"name": "🔥 05 Ganga bath group join", "badge": "3̶9̶9̶ ➡️ 👑 ₹199", "emoji": "🌊", "link": "https://t.me/+jMs1EZ3RLSc1Yjhl"},
-    "file_6": {"name": "🔥 06 Bath camera hidden", "badge": "1̶2̶9̶ ➡️ 💥 ₹55", "emoji": "🎥", "link": "https://t.me/+G4yBWASYMzYzOTc9"},
-    "file_7": {"name": "🔥 07 CP girl real fuke", "badge": "1̶4̶9̶ ➡️ 🌟 ₹65", "emoji": "✨", "link": "https://t.me/+f9i3BlsoUeZiZmY1"},
-    "file_8": {"name": "❤️ 08 Sister and brother sex", "badge": "7̶9̶ ➡️ 💖 ₹30", "emoji": "❤️", "link": "https://t.me/+BYOIdmg4w3c2MjQ1"},
+    "file_1": {"name": "01 All mix content VIP Access", "price": "₹249 (Offer)", "emoji": "👑", "link": "https://t.me/+s4Zzmwni59diNjU1"},
+    "file_2": {"name": "02 Rap & Big File VD", "price": "₹89 (Offer)", "emoji": "🎬", "link": "https://t.me/+_AILkUGhVnVkMzBl"},
+    "file_3": {"name": "03 Mom and Son Real Sex", "price": "₹45 (Offer)", "emoji": "💋", "link": "https://t.me/+qjTxEmHC-z4wMzE1"},
+    "file_4": {"name": "04 Insta viral reels and sex", "price": "₹40 (Offer)", "emoji": "📱", "link": "https://t.me/+LmzeU14SK_I0MGY9"},
+    "file_5": {"name": "05 Ganga bath group join", "price": "₹199 (Offer)", "emoji": "🌊", "link": "https://t.me/+jMs1EZ3RLSc1Yjhl"},
+    "file_6": {"name": "06 Bath camera hidden", "price": "₹55 (Offer)", "emoji": "🎥", "link": "https://t.me/+G4yBWASYMzYzOTc9"},
+    "file_7": {"name": "07 CP girl real fuke", "price": "₹65 (Offer)", "emoji": "✨", "link": "https://t.me/+f9i3BlsoUeZiZmY1"},
+    "file_8": {"name": "08 Sister and brother sex", "price": "₹30 (Offer)", "emoji": "❤️", "link": "https://t.me/+BYOIdmg4w3c2MjQ1"},
+    "file_9": {"name": "09 YouTuber membership VIP collection", "price": "VIP Access", "emoji": "🎬", "link": VIP_COLLECTION_URL},
 }
 
 app = Flask(__name__)
@@ -70,7 +70,7 @@ ready.wait(timeout=30)
 
 def main_menu_kb():
     rows = [
-        [InlineKeyboardButton(f"{pkg['emoji']} {pkg['name']} • {pkg['badge']} 👉", callback_data=key)]
+        [InlineKeyboardButton(f"{pkg['emoji']} {pkg['name']} • {pkg['price']} 👉", callback_data=key)]
         for key, pkg in PACKAGES.items()
     ]
     rows.append([InlineKeyboardButton(VIP_COLLECTION_BUTTON_TEXT, url=VIP_COLLECTION_URL)])
@@ -80,28 +80,25 @@ def main_menu_kb():
 
 
 async def send_welcome(update: Update, context):
-    caption = "❤️ **Welcome to All Max Content Bot!** ❤️\n\n🔥 **Special Discount Offer Chal Raha Hai!** Niche diye gaye packages mein se apna pasandida option select karein:"
+    text = "❤️ Welcome to All Max Content Bot! ❤️\n\n🔥 Special Discount Offer Chal Raha Hai! Niche diye gaye packages mein se apna pasandida option select karein:"
     photo = DYNAMIC_STORAGE.get("welcome_photo", DEFAULT_PHOTO)
     if update.callback_query:
         q = update.callback_query
+        chat_id = q.message.chat_id
         try:
             await q.message.delete()
         except Exception:
             pass
-        await context.bot.send_photo(
-            chat_id=q.message.chat_id,
-            photo=photo,
-            caption=caption,
-            reply_markup=main_menu_kb(),
-            parse_mode="Markdown",
-        )
+        try:
+            await context.bot.send_photo(chat_id=chat_id, photo=photo, caption=text, reply_markup=main_menu_kb())
+        except Exception:
+            await context.bot.send_message(chat_id=chat_id, text=text, reply_markup=main_menu_kb())
     else:
-        await update.message.reply_photo(
-            photo=photo,
-            caption=caption,
-            reply_markup=main_menu_kb(),
-            parse_mode="Markdown",
-        )
+        chat_id = update.effective_chat.id
+        try:
+            await update.message.reply_photo(photo=photo, caption=text, reply_markup=main_menu_kb())
+        except Exception:
+            await update.message.reply_text(text, reply_markup=main_menu_kb())
 
 
 async def set_photo(update: Update, context):
@@ -109,7 +106,7 @@ async def set_photo(update: Update, context):
         return
     photo_id = update.message.photo[-1].file_id
     DYNAMIC_STORAGE["welcome_photo"] = photo_id
-    await update.message.reply_text(f"✅ Welcome photo update ho gayi!\n`{photo_id}`", parse_mode="Markdown")
+    await update.message.reply_text(f"✅ Welcome photo update ho gayi!\n{photo_id}")
 
 
 async def set_video(update: Update, context):
@@ -142,7 +139,7 @@ async def on_btn(update: Update, context):
         if nav:
             btns.append(nav)
         if idx == 10:
-            btns.append([InlineKeyboardButton("🔥👑 Get Full VIP Access • 4̶9̶9̶ ➡️ 💎 ₹249 🚀", callback_data="file_1")])
+            btns.append([InlineKeyboardButton("🔥👑 Get Full VIP Access • ₹249 🚀", callback_data="file_1")])
         btns.append([InlineKeyboardButton("🔙 🏠 Back to Main Menu", callback_data="main_menu")])
         btns.append([InlineKeyboardButton(PERMANENT_BUTTON_NAME, url=PERMANENT_CHANNEL_LINK)])
 
@@ -151,28 +148,19 @@ async def on_btn(update: Update, context):
         except Exception:
             pass
 
-        txt = f"🎬 **Demo Clip {idx} / 10**\n▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬\n✨ Yeh hamari demo clip number {idx} hai."
+        txt = f"🎬 Demo Clip {idx} / 10\n▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬\n✨ Yeh hamari demo clip number {idx} hai."
         if PERMANENT_VIDEOS.get(idx):
-            await context.bot.send_video(
-                chat_id=chat_id,
-                video=PERMANENT_VIDEOS[idx],
-                caption=txt,
-                reply_markup=InlineKeyboardMarkup(btns),
-                parse_mode="Markdown",
-            )
-        else:
-            await context.bot.send_photo(
-                chat_id=chat_id,
-                photo=DYNAMIC_STORAGE.get("welcome_photo", DEFAULT_PHOTO),
-                caption=txt,
-                reply_markup=InlineKeyboardMarkup(btns),
-                parse_mode="Markdown",
-            )
+            try:
+                await context.bot.send_video(chat_id=chat_id, video=PERMANENT_VIDEOS[idx], caption=txt, reply_markup=InlineKeyboardMarkup(btns))
+                return
+            except Exception:
+                pass
+        await context.bot.send_message(chat_id=chat_id, text=txt, reply_markup=InlineKeyboardMarkup(btns))
         return
 
     if data in PACKAGES:
         pkg = PACKAGES[data]
-        txt = f"🔥💎 **SELECTED VIP PACKAGE** 💎🔥\n▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬\n📦 **Package:** {pkg['name']}\n💸 **Offer Price:** **{pkg['badge']}**\n\n✨ Niche diye gaye button se access karein:"
+        txt = f"🔥💎 SELECTED VIP PACKAGE 💎🔥\n▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬\n📦 Package: {pkg['name']}\n💸 Offer Price: {pkg['price']}\n\n✨ Niche diye gaye button se access karein:"
         kb = InlineKeyboardMarkup([
             [InlineKeyboardButton("🔗 🔓 Access VIP Content Link 🚀", url=pkg["link"])],
             [InlineKeyboardButton("🔙 🏠 Back to Main Menu", callback_data="main_menu")],
@@ -181,11 +169,7 @@ async def on_btn(update: Update, context):
             await q.message.delete()
         except Exception:
             pass
-        if os.path.exists(PACKAGE_PHOTO):
-            with open(PACKAGE_PHOTO, "rb") as f:
-                await context.bot.send_photo(chat_id=chat_id, photo=f, caption=txt, reply_markup=kb, parse_mode="Markdown")
-        else:
-            await context.bot.send_photo(chat_id=chat_id, photo=DYNAMIC_STORAGE.get("welcome_photo", DEFAULT_PHOTO), caption=txt, reply_markup=kb, parse_mode="Markdown")
+        await context.bot.send_message(chat_id=chat_id, text=txt, reply_markup=kb)
 
 
 tg_app.add_handler(CommandHandler("start", send_welcome))
