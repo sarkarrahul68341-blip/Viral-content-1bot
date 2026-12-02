@@ -23,6 +23,7 @@ PACKAGE_PHOTO = "VIP New.jpg"
 SCREENSHOT_VALIDITY_SECONDS = 24 * 60 * 60
 USED_SCREENSHOTS = {}
 DYNAMIC_STORAGE = {"welcome_photo": DEFAULT_PHOTO}
+
 PERMANENT_VIDEOS = {
     1: "BAACAgUAAxkBAAIF1mr9OhyTVF2iSYJ4zZYxjH5AqKdYAAK1IQAC08jpV-yeriahxLGXPQQ",
     2: "BAACAgUAAxkBAAIF2Gr9Oj41G_dAdis5uciBnfjUWRWRAAK3IQAC08jpVyGIegbxq4mgPQQ",
@@ -96,7 +97,9 @@ def is_expired_or_old_screenshot(message):
         if age_seconds > SCREENSHOT_VALIDITY_SECONDS:
             return True
     return False
-        async def delete_tracked_bot_messages(context, chat_id, exclude_msg_id=None):
+
+
+async def delete_tracked_bot_messages(context, chat_id, exclude_msg_id=None):
     msg_ids = context.user_data.pop("bot_msg_ids", [])
     kept_ids = []
     for mid in msg_ids:
@@ -157,7 +160,7 @@ def get_main_menu_keyboard():
     keyboard.append([InlineKeyboardButton("🅵🆁🅴🅴   __   🅳🅴🅼🅾", callback_data="demo_1")])
     keyboard.append([InlineKeyboardButton("💬 Help & Support", url=SUPPORT_LINK)])
     return InlineKeyboardMarkup(keyboard)
- async def start(update: Update, context):
+async def start(update: Update, context):
     caption = "❤️ **Welcome to All Max Content Bot!** ❤️\n\n🔥 **Special Discount Offer Chal Raha Hai!** Niche diye gaye packages mein se apna pasandida option select karein:\n"
     photo = DYNAMIC_STORAGE.get("welcome_photo", DEFAULT_PHOTO)
     if update.callback_query:
@@ -193,6 +196,8 @@ async def handle_admin_video(update: Update, context):
     demo_num = int(match.group(1)) if match else 10
     PERMANENT_VIDEOS[demo_num] = video_file_id
     await update.message.reply_text(f"✅ **Demo {demo_num} video update ho gayi!**\n\n`{video_file_id}`", parse_mode="Markdown")
+
+
 async def button_handler(update: Update, context):
     query = update.callback_query
     await query.answer()
@@ -310,6 +315,8 @@ async def button_handler(update: Update, context):
                     os.remove(qr_file_path)
                 except Exception:
                     pass
+
+
 async def handle_media(update: Update, context):
     if not update.message or not update.message.photo:
         return
@@ -395,4 +402,4 @@ def webhook():
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 10000)))
-        
+    
