@@ -30,6 +30,7 @@ PACKAGE_PHOTO = "VIP New.jpg"
 SCREENSHOT_VALIDITY_SECONDS = 24 * 60 * 60
 USED_SCREENSHOTS = {}
 DYNAMIC_STORAGE = {"welcome_photo": DEFAULT_PHOTO}
+
 PERMANENT_VIDEOS = {
     1: "BAACAgUAAxkBAAIF1mr9OhyTVF2iSYJ4zZYxjH5AqKdYAAK1IQAC08jpV-yeriahxLGXPQQ",
     2: "BAACAgUAAxkBAAIF2Gr9Oj41G_dAdis5uciBnfjUWRWRAAK3IQAC08jpVyGIegbxq4mgPQQ",
@@ -53,6 +54,7 @@ PACKAGES = {
     "file_7": {"name": "🔥 07 CP girl real fuke", "price": 65, "price_badge": "1̶4̶9̶ ➡️ 🌟 ₹65", "btn_emoji": "✨", "link": "https://t.me/+f9i3BlsoUeZiZmY1", "photo": PACKAGE_PHOTO},
     "file_8": {"name": "❤️ 08 Sister and brother sex", "price": 30, "price_badge": "7̶9̶ ➡️ 💖 ₹30", "btn_emoji": "❤️", "link": "https://t.me/+BYOIdmg4w3c2MjQ1", "photo": PACKAGE_PHOTO},
 }
+
 app = Flask(__name__)
 telegram_app = Application.builder().token(TELEGRAM_BOT_TOKEN).build()
 loop = asyncio.new_event_loop()
@@ -142,7 +144,9 @@ async def clear_previous_view(context, chat_id, query_message=None):
             await query_message.delete()
         except Exception:
             pass
-    def generate_upi_qr(amount, order_id):
+
+
+def generate_upi_qr(amount, order_id):
     encoded_name = urllib.parse.quote(BUSINESS_NAME)
     encoded_note = urllib.parse.quote(f"Order_{order_id}")
     upi_uri = f"upi://pay?pa={UPI_ID}&pn={encoded_name}&am={amount}&cu=INR&tn={encoded_note}"
@@ -191,7 +195,9 @@ async def start(update: Update, context):
         await clear_previous_view(context, chat_id)
         sent = await send_menu_photo(context, chat_id, photo, caption, get_main_menu_keyboard())
         remember_bot_message(context, sent.message_id)
-        async def process_photo_setting(update: Update, context):
+
+
+async def process_photo_setting(update: Update, context):
     if update.effective_user.id != ADMIN_USER_ID:
         await update.message.reply_text("⛔ Sirf admin hi photo update kar sakta hai.")
         return
@@ -329,7 +335,9 @@ async def button_handler(update: Update, context):
                     os.remove(qr_file_path)
                 except Exception:
                     pass
-    async def handle_media(update: Update, context):
+
+
+async def handle_media(update: Update, context):
     if not update.message or not update.message.photo:
         return
     if "setphoto" in (update.message.caption or "").lower():
@@ -410,4 +418,3 @@ def webhook():
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 10000)))
-            
