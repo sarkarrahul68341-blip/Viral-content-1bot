@@ -9,9 +9,9 @@ from flask import Flask, request
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import Application, CommandHandler, CallbackQueryHandler, MessageHandler, filters
 
-TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "9159391235:AAFU6uQ3Xs5oV6P-wCbuV2hIQASNxabdKg0")
-UPI_ID = os.getenv("UPI_ID", "Puja6489@ptyes")
-BUSINESS_NAME = os.getenv("BUSINESS_NAME", "All Max Content Bot")
+TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "9159391235:AAFU6uQ3Xs5oV6P-wCbuV2hIQASNxabdKg0").strip()
+UPI_ID = os.getenv("UPI_ID", "Puja6489@ptyes").strip()
+BUSINESS_NAME = os.getenv("BUSINESS_NAME", "All Max Content Bot").strip()
 SUPPORT_LINK = "https://t.me/+T_Rwn6XiNPsyMDg9"
 ADMIN_USER_ID = 8776203848
 PERMANENT_CHANNEL_LINK = "https://t.me/+w4MJrYfZ2zIyMTQ1"
@@ -59,7 +59,7 @@ def _start_loop(target_loop):
     async def _boot():
         await telegram_app.initialize()
         await telegram_app.start()
-        render_url = os.getenv("RENDER_EXTERNAL_URL")
+        render_url = os.getenv("RENDER_EXTERNAL_URL", "").strip()
         if render_url:
             webhook_url = f"{render_url.rstrip('/')}/{TELEGRAM_BOT_TOKEN}"
             await telegram_app.bot.set_webhook(url=webhook_url)
@@ -160,7 +160,7 @@ def get_main_menu_keyboard():
     keyboard.append([InlineKeyboardButton("🅵🆁🅴🅴   __   🅳🅴🅼🅾", callback_data="demo_1")])
     keyboard.append([InlineKeyboardButton("💬 Help & Support", url=SUPPORT_LINK)])
     return InlineKeyboardMarkup(keyboard)
-async def start(update: Update, context):
+    async def start(update: Update, context):
     caption = "❤️ **Welcome to All Max Content Bot!** ❤️\n\n🔥 **Special Discount Offer Chal Raha Hai!** Niche diye gaye packages mein se apna pasandida option select karein:\n"
     photo = DYNAMIC_STORAGE.get("welcome_photo", DEFAULT_PHOTO)
     if update.callback_query:
@@ -374,7 +374,7 @@ async def handle_media(update: Update, context):
             parse_mode="Markdown"
         )
     except Exception as e:
-        print(f"Admin send error: {e}")
+        print(f"Admin send error: {e}", flush=True)
 
 
 telegram_app.add_handler(CommandHandler("start", start))
@@ -389,14 +389,22 @@ def home():
     return "Telegram Bot Webhook Server is Running!"
 
 
-@app.route(f"/{TELEGRAM_BOT_TOKEN}", methods=["POST"])
+@app.route(f"/{TELEGRAM_BOT_TOKEN}", methods=["GET", "POST"])
 def webhook():
+    if request.method == "GET":
+        return "Webhook endpoint is active", 200
     if not bot_ready.is_set():
         return "Bot starting", 503
     data = request.get_json(force=True, silent=True)
     if data:
-        update = Update.de_json(data, telegram_app.bot)
-        asyncio.run_coroutine_threadsafe(telegram_app.process_update(update), loop).result(timeout=30)
+        try:
+            update = Update.de_json(data, telegram_app.bot)
+            asyncio.run_coroutine_threadsafe(
+                telegram_app.process_update(update), loop
+            ).result(timeout=30)
+        except Exception as e:
+            print(f"Webhook error: {e}", flush=True)
+            return f"Error: {e}", 500
     return "OK", 200
 
 
