@@ -1,352 +1,68 @@
 import os
-import re
-import time
 import asyncio
 import threading
-import urllib.parse
-import qrcode
 from flask import Flask, request
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
-from telegram.ext import Application, CommandHandler, CallbackQueryHandler, MessageHandler, filters
+from telegram.ext import Application, CommandHandler, CallbackQueryHandler
 
-TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "9159391235:AAGVxCZimYKajAdNM41myunPekzToqgj6_4").strip()
-UPI_ID = os.getenv("UPI_ID", "Puja6489@ptyes").strip()
-BUSINESS_NAME = os.getenv("BUSINESS_NAME", "All Max Content Bot").strip()
-SUPPORT_LINK = "https://t.me/+T_Rwn6XiNPsyMDg9"
-ADMIN_USER_ID = 8776203848
-PERMANENT_CHANNEL_LINK = "https://t.me/+w4MJrYfZ2zIyMTQ1"
-PERMANENT_BUTTON_NAME = "Join Demo 2"
-VIP_COLLECTION_URL = "https://sarkarrahul68341-blip.github.io/youtuber-membership-collection/"
-VIP_COLLECTION_BUTTON_TEXT = "🎬 YouTuber membership VIP collection"
-DEFAULT_PHOTO = "AgACAgUAAxkBAAIKmWr-ocEknsMPFV0Ua2SDhjUpjx8SAAKzEmsbhy35V-O7-QS5ebgsAQADAgADeAADPQQ"
-PACKAGE_PHOTO = "VIP New.jpg"
-SCREENSHOT_VALIDITY_SECONDS = 24 * 60 * 60
-USED_SCREENSHOTS = {}
-DYNAMIC_STORAGE = {"welcome_photo": DEFAULT_PHOTO}
-
-PERMANENT_VIDEOS = {
-    1: "BAACAgUAAxkBAAIF1mr9OhyTVF2iSYJ4zZYxjH5AqKdYAAK1IQAC08jpV-yeriahxLGXPQQ",
-    2: "BAACAgUAAxkBAAIF2Gr9Oj41G_dAdis5uciBnfjUWRWRAAK3IQAC08jpVyGIegbxq4mgPQQ",
-    3: "BAACAgUAAxkBAAIF3Gr9P-LP6eT8P8RCe1BOa3oOMRdIAALEIQAC08jpV5UMTjGj4ED1PQQ",
-    4: "BAACAgUAAxkBAAIF82r9QqQR0P0JXC8lgC9ZJWcdhfa7AALRIQAC08jpVwuR50arGNMuPQQ",
-    5: "BAACAgUAAxkBAAIF9Wr9QroENszvSIbGapfoYUM6IeE1AALSIQAC08jpV0Inq7sUJmp0PQQ",
-    6: "BAACAgUAAxkBAAIF2mr9OlpY8-8Lba01XQKIkxt22V8gAAK4IQAC08jpV-WIhsT1ykHjPQQ",
-    7: "BAACAgUAAxkBAAIGKWr9Sdwq1TIWMRxNKTij6xxpVwWDAAL1IQAC08jpV2_6CG9awMplPQQ",
-    8: "BAACAgUAAxkBAAIGK2r9SimPlWBIXnA5-vOjgovjnwnVAAL4IQAC08jpV7WJKbV5SZk5PQQ",
-    9: "BAACAgUAAxkBAAIGMWr9SnaiUrhdJaPsyZciIbsiLzdiAAL5IQAC08jpVyy-uKqA2eLmPQQ",
-    10: "BAACAgUAAxkBAAIKV2r-m91Iw9Nsgl2fAAHdeSDg_YlC6gACzSEAAoct-VfaqbAts5Yu-T0E",
-}
-
-PACKAGES = {
-    "file_1": {"name": "⭐ 01 All mix content VIP Access", "price": 249, "badge": "4̶9̶9̶ ➡️ 💎 ₹249", "emoji": "👑", "link": "https://t.me/+s4Zzmwni59diNjU1"},
-    "file_2": {"name": "🔑 02 Rap & Big File VD", "price": 89, "badge": "1̶9̶9̶ ➡️ ⚡ ₹89", "emoji": "🎬", "link": "https://t.me/+_AILkUGhVnVkMzBl"},
-    "file_3": {"name": "🔑 03 Mom and Son Real Sex", "price": 45, "badge": "9̶9̶ ➡️ 🔥 ₹45", "emoji": "💋", "link": "https://t.me/+qjTxEmHC-z4wMzE1"},
-    "file_4": {"name": "🔞 04 Insta viral reels and sex", "price": 40, "badge": "9̶9̶ ➡️ ✨ ₹40", "emoji": "📱", "link": "https://t.me/+LmzeU14SK_I0MGY9"},
-    "file_5": {"name": "🔥 05 Ganga bath group join", "price": 199, "badge": "3̶9̶9̶ ➡️ 👑 ₹199", "emoji": "🌊", "link": "https://t.me/+jMs1EZ3RLSc1Yjhl"},
-    "file_6": {"name": "🔥 06 Bath camera hidden", "price": 55, "badge": "1̶2̶9̶ ➡️ 💥 ₹55", "emoji": "🎥", "link": "https://t.me/+G4yBWASYMzYzOTc9"},
-    "file_7": {"name": "🔥 07 CP girl real fuke", "price": 65, "badge": "1̶4̶9̶ ➡️ 🌟 ₹65", "emoji": "✨", "link": "https://t.me/+f9i3BlsoUeZiZmY1"},
-    "file_8": {"name": "❤️ 08 Sister and brother sex", "price": 30, "badge": "7̶9̶ ➡️ 💖 ₹30", "emoji": "❤️", "link": "https://t.me/+BYOIdmg4w3c2MjQ1"},
-}
+BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "9159391235:AAGVxCZimYKajAdNM41myunPekzToqgj6_4").strip()
+RENDER_URL = os.getenv("RENDER_EXTERNAL_URL", "https://viral-content-1bot-3.onrender.com").strip()
 
 app = Flask(__name__)
-telegram_app = Application.builder().token(TELEGRAM_BOT_TOKEN).build()
+tg_app = Application.builder().token(BOT_TOKEN).build()
 loop = asyncio.new_event_loop()
-bot_ready = threading.Event()
+ready = threading.Event()
 
 
-def _start_loop(target_loop):
+def run_bg(target_loop):
     asyncio.set_event_loop(target_loop)
 
-    async def _boot():
-        await telegram_app.initialize()
-        await telegram_app.start()
-        render_url = os.getenv("RENDER_EXTERNAL_URL", "").strip()
-        if render_url:
-            await telegram_app.bot.set_webhook(url=f"{render_url.rstrip('/')}/{TELEGRAM_BOT_TOKEN}")
-        bot_ready.set()
+    async def boot():
+        await tg_app.initialize()
+        await tg_app.start()
+        if RENDER_URL:
+            await tg_app.bot.set_webhook(url=f"{RENDER_URL.rstrip('/')}/{BOT_TOKEN}")
+        ready.set()
 
-    target_loop.run_until_complete(_boot())
+    target_loop.run_until_complete(boot())
     target_loop.run_forever()
 
 
-threading.Thread(target=_start_loop, args=(loop,), daemon=True).start()
-bot_ready.wait(timeout=30)
-
-
-def is_valid_screenshot(message, file_unique_id):
-    if not message or getattr(message, "forward_date", None) or getattr(message, "forward_origin", None):
-        return False
-    if getattr(message, "date", None) and (time.time() - message.date.timestamp()) > SCREENSHOT_VALIDITY_SECONDS:
-        return False
-    now = time.time()
-    for k in [k for k, ts in USED_SCREENSHOTS.items() if (now - ts) >= SCREENSHOT_VALIDITY_SECONDS]:
-        del USED_SCREENSHOTS[k]
-    if file_unique_id in USED_SCREENSHOTS:
-        return False
-    USED_SCREENSHOTS[file_unique_id] = now
-    return True
-
-
-async def clean_chat(context, chat_id, query_message=None):
-    keep_id = query_message.message_id if query_message else None
-    if query_message:
-        try:
-            await query_message.edit_reply_markup(reply_markup=None)
-        except Exception:
-            pass
-    for mid in context.user_data.pop("bot_msg_ids", []):
-        if keep_id and mid == keep_id:
-            context.user_data.setdefault("bot_msg_ids", []).append(mid)
-            continue
-        try:
-            await context.bot.delete_message(chat_id=chat_id, message_id=mid)
-        except Exception:
-            pass
-    if query_message:
-        try:
-            await query_message.delete()
-        except Exception:
-            pass
-
-
-def track_msg(context, message_id):
-    if message_id:
-        ids = context.user_data.setdefault("bot_msg_ids", [])
-        if message_id not in ids:
-            ids.append(message_id)
-        context.user_data["bot_msg_ids"] = ids[-20:]
-
-
-def generate_upi_qr(amount, user_id):
-    name = urllib.parse.quote(BUSINESS_NAME)
-    note = urllib.parse.quote(f"Order_{user_id}")
-    uri = f"upi://pay?pa={UPI_ID}&pn={name}&am={amount}&cu=INR&tn={note}"
-    qr = qrcode.QRCode(version=1, box_size=10, border=2)
-    qr.add_data(uri)
-    qr.make(fit=True)
-    path = f"qr_{user_id}.png"
-    qr.make_image(fill_color="black", back_color="white").save(path)
-    return path
-
-
-def main_menu_kb():
-    rows = [
-        [InlineKeyboardButton(f"{pkg['emoji']} {pkg['name']} • {pkg['badge']} 👉", callback_data=key)]
-        for key, pkg in PACKAGES.items()
-    ]
-    rows.append([InlineKeyboardButton(VIP_COLLECTION_BUTTON_TEXT, url=VIP_COLLECTION_URL)])
-    rows.append([InlineKeyboardButton("🅵🆁🅴🅴   __   🅳🅴🅼🅾", callback_data="demo_1")])
-    rows.append([InlineKeyboardButton("💬 Help & Support", url=SUPPORT_LINK)])
-    return InlineKeyboardMarkup(rows)
+threading.Thread(target=run_bg, args=(loop,), daemon=True).start()
+ready.wait(timeout=30)
 
 
 async def start(update: Update, context):
-    caption = "❤️ **Welcome to All Max Content Bot!** ❤️\n\n🔥 **Special Discount Offer Chal Raha Hai!** Niche diye gaye packages mein se apna pasandida option select karein:\n"
-    photo = DYNAMIC_STORAGE.get("welcome_photo", DEFAULT_PHOTO)
-    if update.callback_query:
-        q = update.callback_query
-        await clean_chat(context, q.message.chat_id, q.message)
-        sent = await context.bot.send_photo(chat_id=q.message.chat_id, photo=photo, caption=caption, reply_markup=main_menu_kb(), parse_mode="Markdown")
-    else:
-        await clean_chat(context, update.effective_chat.id)
-        sent = await update.message.reply_photo(photo=photo, caption=caption, reply_markup=main_menu_kb(), parse_mode="Markdown")
-    track_msg(context, sent.message_id)
+    kb = InlineKeyboardMarkup([[InlineKeyboardButton("Test Button", callback_data="test_btn")]])
+    await update.message.reply_text("Bot chal raha hai! `/start` ka reply aa gaya.", reply_markup=kb, parse_mode="Markdown")
 
 
-async def process_photo_setting(update: Update, context):
-    if update.effective_user.id != ADMIN_USER_ID:
-        await update.message.reply_text("⛔ Sirf admin hi photo update kar sakta hai.")
-        return
-    if not update.message.photo:
-        await update.message.reply_text("⚠️ Photo ke sath `/setphoto` likhein.")
-        return
-    photo_id = update.message.photo[-1].file_id
-    DYNAMIC_STORAGE["welcome_photo"] = photo_id
-    await update.message.reply_text(f"✅ **Welcome photo update ho gayi!**\n\n`{photo_id}`", parse_mode="Markdown")
-
-
-async def handle_admin_video(update: Update, context):
-    if not update.message or not update.message.video or update.effective_user.id != ADMIN_USER_ID:
-        return
-    match = re.search(r"\b(10|[1-9])\b", (update.message.caption or "").strip())
-    idx = int(match.group(1)) if match else 10
-    PERMANENT_VIDEOS[idx] = update.message.video.file_id
-    await update.message.reply_text(f"✅ **Demo {idx} video update ho gayi!**", parse_mode="Markdown")
-
-
-async def button_handler(update: Update, context):
+async def on_btn(update: Update, context):
     q = update.callback_query
     await q.answer()
-    user_id = q.from_user.id
-    chat_id = q.message.chat_id
-    data = q.data
-
-    if data == "main_menu":
-        await start(update, context)
-        return
-
-    if data.startswith(("approve_", "reject_")):
-        if user_id != ADMIN_USER_ID:
-            await q.answer("⛔ Sirf admin hi approve ya reject kar sakta hai.", show_alert=True)
-            return
-        action, target_str, pkg_key = data.split("_", 2)
-        pkg = PACKAGES.get(pkg_key, PACKAGES["file_1"])
-        if action == "approve":
-            await context.bot.send_message(
-                chat_id=int(target_str),
-                text=f"✅ **Payment Approved!**\n\n📦 **Package:** {pkg['name']}\n💸 **Offer Price:** **{pkg['badge']}**",
-                reply_markup=InlineKeyboardMarkup([
-                    [InlineKeyboardButton("🔗 🔓 Access VIP Content Link 🚀", url=pkg["link"])],
-                    [InlineKeyboardButton("🔙 🏠 Back to Main Menu", callback_data="main_menu")]
-                ]),
-                parse_mode="Markdown"
-            )
-            try:
-                await q.edit_message_caption(caption=(q.message.caption or "") + "\n\n✅ **APPROVED**", parse_mode="Markdown")
-            except Exception:
-                pass
-        else:
-            await context.bot.send_message(
-                chat_id=int(target_str),
-                text=f"❌ **Payment Rejected!**\n\n📦 **Package:** {pkg['name']}\n⚠️ Screenshot valid nahi tha. Dobara try karein.",
-                reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("🔙 🏠 Back to Main Menu", callback_data="main_menu")]]),
-                parse_mode="Markdown"
-            )
-            try:
-                await q.edit_message_caption(caption=(q.message.caption or "") + "\n\n❌ **REJECTED**", parse_mode="Markdown")
-            except Exception:
-                pass
-        return
-
-    if data.startswith("demo_"):
-        idx = int(data.replace("demo_", "")) if data.replace("demo_", "").isdigit() else 1
-        btns = []
-        nav = []
-        if idx > 1:
-            nav.append(InlineKeyboardButton("⬅️ 🎬 Prev Clip", callback_data=f"demo_{idx - 1}"))
-        if idx < 10:
-            nav.append(InlineKeyboardButton("Next Clip 🎬 ➡️", callback_data=f"demo_{idx + 1}"))
-        if nav:
-            btns.append(nav)
-        if idx == 10:
-            btns.append([InlineKeyboardButton("🔥👑 Get Full VIP Access • 4̶9̶9̶ ➡️ 💎 ₹249 🚀", callback_data="file_1")])
-        btns.append([InlineKeyboardButton("🔙 🏠 Back to Main Menu", callback_data="main_menu")])
-        btns.append([InlineKeyboardButton(PERMANENT_BUTTON_NAME, url=PERMANENT_CHANNEL_LINK)])
-        await clean_chat(context, chat_id, q.message)
-        txt = f"🎬 **Demo Clip {idx} / 10**\n▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬\n✨ Yeh hamari demo clip number {idx} hai."
-        if PERMANENT_VIDEOS.get(idx):
-            sent = await context.bot.send_video(chat_id=chat_id, video=PERMANENT_VIDEOS[idx], caption=txt, reply_markup=InlineKeyboardMarkup(btns), parse_mode="Markdown")
-        else:
-            sent = await context.bot.send_photo(chat_id=chat_id, photo=DYNAMIC_STORAGE.get("welcome_photo", DEFAULT_PHOTO), caption=txt, reply_markup=InlineKeyboardMarkup(btns), parse_mode="Markdown")
-        track_msg(context, sent.message_id)
-        return
-
-    if data in PACKAGES:
-        pkg = PACKAGES[data]
-        txt = f"🔥💎 **SELECTED VIP PACKAGE** 💎🔥\n▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬\n📦 **Package:** {pkg['name']}\n💸 **Offer Price:** **{pkg['badge']}**\n\n✨ **Payment karne ke liye Pay Now dabaein:** 👇"
-        kb = InlineKeyboardMarkup([
-            [InlineKeyboardButton(f"💳 ⚡ Pay Now • {pkg['badge']} 🔥", callback_data=f"pay_{data}")],
-            [InlineKeyboardButton("🔙 🏠 Back to Main Menu", callback_data="main_menu")]
-        ])
-        await clean_chat(context, chat_id, q.message)
-        if os.path.exists(PACKAGE_PHOTO):
-            with open(PACKAGE_PHOTO, "rb") as f:
-                sent = await context.bot.send_photo(chat_id=chat_id, photo=f, caption=txt, reply_markup=kb, parse_mode="Markdown")
-        else:
-            sent = await context.bot.send_photo(chat_id=chat_id, photo=DEFAULT_PHOTO, caption=txt, reply_markup=kb, parse_mode="Markdown")
-        track_msg(context, sent.message_id)
-        return
-
-    if data.startswith("pay_"):
-        pkg_key = data.replace("pay_", "")
-        pkg = PACKAGES.get(pkg_key)
-        if not pkg:
-            return
-        context.user_data["qr_pkg"] = pkg_key
-        qr_path = None
-        try:
-            qr_path = generate_upi_qr(pkg["price"], user_id)
-            cap = f"🚨📱 **SCAN & PAY INSTRUCTIONS** 📱🚨\n▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬\n📦 **Package:** {pkg['name']}\n💸 **Amount to Pay:** **{pkg['badge']}**\n\n1️⃣ QR scan karke **₹{pkg['price']}** pay karein (`{UPI_ID}`).\n2️⃣ Payment ke baad yahan **Screenshot** bhejien."
-            await clean_chat(context, chat_id, q.message)
-            with open(qr_path, "rb") as f:
-                sent = await context.bot.send_photo(chat_id=chat_id, photo=f, caption=cap, reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("🔙 🏠 Back to Main Menu", callback_data="main_menu")]]), parse_mode="Markdown")
-            track_msg(context, sent.message_id)
-        finally:
-            if qr_path and os.path.exists(qr_path):
-                try:
-                    os.remove(qr_path)
-                except Exception:
-                    pass
+    await q.message.reply_text("Button bhi kaam kar raha hai!")
 
 
-async def handle_media(update: Update, context):
-    if not update.message or not update.message.photo:
-        return
-    if "setphoto" in (update.message.caption or "").lower():
-        await process_photo_setting(update, context)
-        return
-
-    chat_id = update.effective_chat.id
-    pkg_key = context.user_data.get("qr_pkg")
-    photo_obj = update.message.photo[-1]
-    if not pkg_key or pkg_key not in PACKAGES or not is_valid_screenshot(update.message, photo_obj.file_unique_id):
-        context.user_data.pop("qr_pkg", None)
-        await clean_chat(context, chat_id)
-        sent = await update.message.reply_text("❌ **Payment Rejected!** Kripya pehle Pay Now se QR generate karein aur fresh screenshot bhejien.", reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("🔙 Back to Main Menu", callback_data="main_menu")]]), parse_mode="Markdown")
-        track_msg(context, sent.message_id)
-        return
-
-    context.user_data.pop("qr_pkg", None)
-    pkg = PACKAGES[pkg_key]
-    user = update.effective_user
-    await clean_chat(context, chat_id)
-    sent = await update.message.reply_text(f"⏳ **Screenshot Verification Pending!**\n\n📦 **Package:** {pkg['name']}\n💸 **Offer Price:** **{pkg['badge']}**", reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("🔙 🏠 Back to Main Menu", callback_data="main_menu")]]), parse_mode="Markdown")
-    track_msg(context, sent.message_id)
-
-    try:
-        admin_kb = InlineKeyboardMarkup([[
-            InlineKeyboardButton("✅ Approve", callback_data=f"approve_{user.id}_{pkg_key}"),
-            InlineKeyboardButton("❌ Reject", callback_data=f"reject_{user.id}_{pkg_key}")
-        ]])
-        await context.bot.send_photo(
-            chat_id=ADMIN_USER_ID,
-            photo=photo_obj.file_id,
-            caption=f"📥 **Payment Screenshot Verification**\n\n👤 **User:** {user.full_name} (`{user.id}`)\n📦 **Package:** {pkg['name']}\n💸 **Offer Price:** **{pkg['badge']}**",
-            reply_markup=admin_kb,
-            parse_mode="Markdown"
-        )
-    except Exception as e:
-        print(f"Admin send error: {e}", flush=True)
-
-
-telegram_app.add_handler(CommandHandler("start", start))
-telegram_app.add_handler(CommandHandler("setphoto", process_photo_setting))
-telegram_app.add_handler(CallbackQueryHandler(button_handler))
-telegram_app.add_handler(MessageHandler(filters.VIDEO, handle_admin_video))
-telegram_app.add_handler(MessageHandler(filters.PHOTO, handle_media))
+tg_app.add_handler(CommandHandler("start", start))
+tg_app.add_handler(CallbackQueryHandler(on_btn))
 
 
 @app.route("/")
-def home():
-    return "Telegram Bot Webhook Server is Running!"
+def index():
+    return "Sample bot running"
 
 
-@app.route(f"/{TELEGRAM_BOT_TOKEN}", methods=["GET", "POST"])
+@app.route(f"/{BOT_TOKEN}", methods=["GET", "POST"])
 def webhook():
     if request.method == "GET":
-        return "Webhook endpoint is active", 200
-    if not bot_ready.is_set():
-        return "Bot starting", 503
+        return "Webhook active", 200
     data = request.get_json(force=True, silent=True)
-    if data:
-        try:
-            update = Update.de_json(data, telegram_app.bot)
-            asyncio.run_coroutine_threadsafe(telegram_app.process_update(update), loop).result(timeout=30)
-        except Exception as e:
-            print(f"Webhook error: {e}", flush=True)
-            return f"Error: {e}", 500
+    if data and ready.is_set():
+        update = Update.de_json(data, tg_app.bot)
+        asyncio.run_coroutine_threadsafe(tg_app.process_update(update), loop).result(timeout=30)
     return "OK", 200
 
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 10000)))
+    
