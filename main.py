@@ -9,7 +9,7 @@ from flask import Flask, request
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import Application, CommandHandler, CallbackQueryHandler, MessageHandler, filters
 
-TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "9159391235:AAFU6uQ3Xs5oV6P-wCbuV2hIQASNxabdKg0").strip()
+TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "9159391235:AAGVxCZimYKajAdNM41myunPekzToqgj6_4").strip()
 UPI_ID = os.getenv("UPI_ID", "Puja6489@ptyes").strip()
 BUSINESS_NAME = os.getenv("BUSINESS_NAME", "All Max Content Bot").strip()
 SUPPORT_LINK = "https://t.me/+T_Rwn6XiNPsyMDg9"
@@ -47,6 +47,7 @@ PACKAGES = {
     "file_7": {"name": "🔥 07 CP girl real fuke", "price": 65, "price_badge": "1̶4̶9̶ ➡️ 🌟 ₹65", "btn_emoji": "✨", "link": "https://t.me/+f9i3BlsoUeZiZmY1", "photo": PACKAGE_PHOTO},
     "file_8": {"name": "❤️ 08 Sister and brother sex", "price": 30, "price_badge": "7̶9̶ ➡️ 💖 ₹30", "btn_emoji": "❤️", "link": "https://t.me/+BYOIdmg4w3c2MjQ1", "photo": PACKAGE_PHOTO},
 }
+
 app = Flask(__name__)
 telegram_app = Application.builder().token(TELEGRAM_BOT_TOKEN).build()
 loop = asyncio.new_event_loop()
@@ -410,4 +411,4 @@ def webhook():
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 10000)))
-    
+        
