@@ -22,7 +22,7 @@ DEFAULT_PHOTO = "AgACAgUAAxkBAAIKmWr-ocEknsMPFV0Ua2SDhjUpjx8SAAKzEmsbhy35V-O7-QS
 PACKAGE_PHOTO = "VIP New.jpg"
 SCREENSHOT_VALIDITY_SECONDS = 24 * 60 * 60
 USED_SCREENSHOTS = {}
-
+DYNAMIC_STORAGE = {"welcome_photo": DEFAULT_PHOTO}
 PERMANENT_VIDEOS = {
     1: "BAACAgUAAxkBAAIF1mr9OhyTVF2iSYJ4zZYxjH5AqKdYAAK1IQAC08jpV-yeriahxLGXPQQ",
     2: "BAACAgUAAxkBAAIF2Gr9Oj41G_dAdis5uciBnfjUWRWRAAK3IQAC08jpVyGIegbxq4mgPQQ",
@@ -36,8 +36,6 @@ PERMANENT_VIDEOS = {
     10: "BAACAgUAAxkBAAIKV2r-m91Iw9Nsgl2fAAHdeSDg_YlC6gACzSEAAoct-VfaqbAts5Yu-T0E",
 }
 
-DYNAMIC_STORAGE = {"welcome_photo": DEFAULT_PHOTO}
-
 PACKAGES = {
     "file_1": {"name": "⭐ 01 All mix content VIP Access", "price": 249, "price_badge": "4̶9̶9̶ ➡️ 💎 ₹249", "btn_emoji": "👑", "link": "https://t.me/+s4Zzmwni59diNjU1", "photo": PACKAGE_PHOTO},
     "file_2": {"name": "🔑 02 Rap & Big File VD", "price": 89, "price_badge": "1̶9̶9̶ ➡️ ⚡ ₹89", "btn_emoji": "🎬", "link": "https://t.me/+_AILkUGhVnVkMzBl", "photo": PACKAGE_PHOTO},
@@ -48,7 +46,6 @@ PACKAGES = {
     "file_7": {"name": "🔥 07 CP girl real fuke", "price": 65, "price_badge": "1̶4̶9̶ ➡️ 🌟 ₹65", "btn_emoji": "✨", "link": "https://t.me/+f9i3BlsoUeZiZmY1", "photo": PACKAGE_PHOTO},
     "file_8": {"name": "❤️ 08 Sister and brother sex", "price": 30, "price_badge": "7̶9̶ ➡️ 💖 ₹30", "btn_emoji": "❤️", "link": "https://t.me/+BYOIdmg4w3c2MjQ1", "photo": PACKAGE_PHOTO},
 }
-
 app = Flask(__name__)
 telegram_app = Application.builder().token(TELEGRAM_BOT_TOKEN).build()
 loop = asyncio.new_event_loop()
@@ -99,9 +96,7 @@ def is_expired_or_old_screenshot(message):
         if age_seconds > SCREENSHOT_VALIDITY_SECONDS:
             return True
     return False
-
-
-async def delete_tracked_bot_messages(context, chat_id, exclude_msg_id=None):
+        async def delete_tracked_bot_messages(context, chat_id, exclude_msg_id=None):
     msg_ids = context.user_data.pop("bot_msg_ids", [])
     kept_ids = []
     for mid in msg_ids:
@@ -162,9 +157,7 @@ def get_main_menu_keyboard():
     keyboard.append([InlineKeyboardButton("🅵🆁🅴🅴   __   🅳🅴🅼🅾", callback_data="demo_1")])
     keyboard.append([InlineKeyboardButton("💬 Help & Support", url=SUPPORT_LINK)])
     return InlineKeyboardMarkup(keyboard)
-
-
-async def start(update: Update, context):
+ async def start(update: Update, context):
     caption = "❤️ **Welcome to All Max Content Bot!** ❤️\n\n🔥 **Special Discount Offer Chal Raha Hai!** Niche diye gaye packages mein se apna pasandida option select karein:\n"
     photo = DYNAMIC_STORAGE.get("welcome_photo", DEFAULT_PHOTO)
     if update.callback_query:
@@ -178,7 +171,9 @@ async def start(update: Update, context):
         await clear_previous_view(context, chat_id)
         sent = await update.message.reply_photo(photo=photo, caption=caption, reply_markup=get_main_menu_keyboard(), parse_mode="Markdown")
         remember_bot_message(context, sent.message_id)
-        async def process_photo_setting(update: Update, context):
+
+
+async def process_photo_setting(update: Update, context):
     if update.effective_user.id != ADMIN_USER_ID:
         await update.message.reply_text("⛔ Sirf admin hi photo update kar sakta hai.")
         return
@@ -198,8 +193,6 @@ async def handle_admin_video(update: Update, context):
     demo_num = int(match.group(1)) if match else 10
     PERMANENT_VIDEOS[demo_num] = video_file_id
     await update.message.reply_text(f"✅ **Demo {demo_num} video update ho gayi!**\n\n`{video_file_id}`", parse_mode="Markdown")
-
-
 async def button_handler(update: Update, context):
     query = update.callback_query
     await query.answer()
@@ -317,8 +310,6 @@ async def button_handler(update: Update, context):
                     os.remove(qr_file_path)
                 except Exception:
                     pass
-
-
 async def handle_media(update: Update, context):
     if not update.message or not update.message.photo:
         return
@@ -404,3 +395,4 @@ def webhook():
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 10000)))
+        
